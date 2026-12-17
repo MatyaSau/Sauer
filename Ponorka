@@ -1,0 +1,151 @@
+def vykresli():
+    basic.clear_screen()
+    if sonar_aktivni:
+        k = 0
+        while k <= len(miny_x) - 1:
+            vzdalenost_miny = abs(px - miny_x[k]) + abs(py - miny_y[k])
+            if vzdalenost_miny <= 2:
+                led.plot_brightness(miny_x[k], miny_y[k], 70)
+            k += 1
+    led.plot_brightness(px, py, 255)
+
+def on_button_pressed_a():
+    global sonar_aktivni
+    if not (konec):
+        vzdalenost = abs(px - cil_x) + abs(py - cil_y)
+        ton = 920 - vzdalenost * 85
+        cas_sonaru = 350 - skore * 35
+        if cas_sonaru < 110:
+            cas_sonaru = 110
+        sonar_aktivni = True
+        vykresli()
+        music.play_tone(ton, 200)
+        basic.pause(cas_sonaru)
+        sonar_aktivni = False
+        vykresli()
+input.on_button_pressed(Button.A, on_button_pressed_a)
+
+def on_logo_pressed():
+    global emp
+    if not (konec):
+        if emp > 0:
+            emp += 0 - 1
+            l = 0
+            while l <= len(miny_x) - 1:
+                if abs(px - miny_x[l]) <= 1 and abs(py - miny_y[l]) <= 1:
+                    miny_x[l] = -10
+                    miny_y[l] = -10
+                l += 1
+            music.play_tone(880, 60)
+            music.play_tone(440, 80)
+            music.play_tone(220, 100)
+            vykresli()
+        else:
+            music.play_tone(120, 120)
+input.on_logo_event(TouchButtonEvent.PRESSED, on_logo_pressed)
+
+def on_button_pressed_b():
+    global skore, emp
+    if not (konec):
+        if px == cil_x and py == cil_y:
+            skore += 1
+            if skore % 2 == 0 and emp < 3:
+                emp += 1
+            music.play_tone(523, 80)
+            music.play_tone(659, 80)
+            music.play_tone(784, 160)
+            nova_mapa()
+            vykresli()
+        else:
+            music.play_tone(140, 200)
+input.on_button_pressed(Button.B, on_button_pressed_b)
+
+def nova_mapa():
+    global px, py, cil_x, cil_y, pocet_min
+    px = 0
+    py = 0
+    while len(miny_x) > 0:
+        miny_x.pop()
+    while len(miny_y) > 0:
+        miny_y.pop()
+    cil_x = randint(0, 4)
+    cil_y = randint(0, 4)
+    while cil_x + cil_y < 2:
+        cil_x = randint(0, 4)
+        cil_y = randint(0, 4)
+    pocet_min = 2 + skore
+    if pocet_min > 7:
+        pocet_min = 7
+    for index in range(pocet_min):
+        mx = 0
+        my = 0
+        volne = False
+        while not (volne):
+            mx = randint(0, 4)
+            my = randint(0, 4)
+            volne = True
+            if mx == 0 and my == 0:
+                volne = False
+            if mx == cil_x and my == cil_y:
+                volne = False
+            j = 0
+            while j <= len(miny_x) - 1:
+                if miny_x[j] == mx and miny_y[j] == my:
+                    volne = False
+                j += 1
+        miny_x.append(mx)
+        miny_y.append(my)
+pocet_min = 0
+skore = 0
+konec = False
+py = 0
+px = 0
+sonar_aktivni = False
+emp = 0
+miny_y: List[number] = []
+miny_x: List[number] = []
+cil_y = 0
+cil_x = 0
+music.set_volume(100)
+cil_x = 4
+cil_y = 4
+miny_x = [0, 0]
+miny_y = [0, 0]
+emp = 2
+nova_mapa()
+vykresli()
+
+def on_forever():
+    global px, py, konec
+    if not (konec):
+        ax = input.acceleration(Dimension.X)
+        ay = input.acceleration(Dimension.Y)
+        pohnul_se = False
+        if ax < -250 and px > 0:
+            px += 0 - 1
+            pohnul_se = True
+        elif ax > 250 and px < 4:
+            px += 1
+            pohnul_se = True
+        if ay < -250 and py > 0:
+            py += 0 - 1
+            pohnul_se = True
+        elif ay > 250 and py < 4:
+            py += 1
+            pohnul_se = True
+        if pohnul_se:
+            m = 0
+            while m <= len(miny_x) - 1:
+                if px == miny_x[m] and py == miny_y[m]:
+                    konec = True
+                    music.play_tone(110, 500)
+                    basic.show_icon(IconNames.SKULL)
+                    basic.show_number(skore)
+                m += 1
+            if not (konec):
+                vykresli()
+        rychlost_proudu = 400 - skore * 30
+        if rychlost_proudu < 180:
+            rychlost_proudu = 180
+        basic.pause(rychlost_proudu)
+basic.forever(on_forever)
